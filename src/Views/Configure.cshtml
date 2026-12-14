@@ -1,0 +1,162 @@
+@model Nop.Plugin.Widgets.OkitoCookieConsent.Models.ConfigurationModel
+@using Nop.Plugin.Widgets.OkitoCookieConsent.Services
+@{
+    Layout = "_ConfigurePlugin";
+    var connection = Model.Connection;
+}
+
+@await Component.InvokeAsync(typeof(StoreScopeConfigurationViewComponent))
+
+<div class="row okito-settings">
+    <div class="col-xl-8">
+        <div class="card card-default">
+            <div class="card-header">
+                <img src="~/Plugins/Widgets.OkitoCookieConsent/logo.png" alt="" width="20" height="20" class="mr-2" />
+                @T("Plugins.Widgets.OkitoCookieConsent.Account")
+            </div>
+            <div class="card-body">
+                @if (connection.IsConnected)
+                {
+                    <p>
+                        <span class="badge badge-success">@T("Plugins.Widgets.OkitoCookieConsent.Connection.Connected")</span>
+                        <strong class="ml-2">@connection.Domain</strong>
+                    </p>
+                    @if (connection.IsInherited)
+                    {
+                        <p class="text-muted">@T("Plugins.Widgets.OkitoCookieConsent.Connection.Inherited")</p>
+                    }
+                    <a class="btn btn-primary" href="@Url.Action("Dashboard", "OkitoCookieConsent")">@T("Plugins.Widgets.OkitoCookieConsent.OpenOkito")</a>
+                    @if (connection.IsInherited)
+                    {
+                        <button type="button" class="btn btn-default" data-okito-connect>@T("Plugins.Widgets.OkitoCookieConsent.Connection.ConnectStore")</button>
+                    }
+                    else
+                    {
+                        <form asp-controller="OkitoCookieConsent" asp-action="Disconnect" method="post" class="d-inline"
+                              onsubmit="return confirm(@Json.Serialize(T("Plugins.Widgets.OkitoCookieConsent.Disconnect.Confirm").Text));">
+                            <button type="submit" class="btn btn-outline-danger">@T("Plugins.Widgets.OkitoCookieConsent.Disconnect")</button>
+                        </form>
+                    }
+                }
+                else
+                {
+                    <p>@T("Plugins.Widgets.OkitoCookieConsent.Connection.Intro")</p>
+                    <button type="button" class="btn btn-primary" data-okito-connect>@T("Plugins.Widgets.OkitoCookieConsent.Connect")</button>
+                }
+            </div>
+        </div>
+
+        @foreach (var warning in Model.Warnings)
+        {
+            <div class="alert alert-warning">@Html.Raw(warning)</div>
+        }
+
+        <form asp-controller="OkitoCookieConsent" asp-action="Configure" method="post">
+            <div class="card card-default">
+                <div class="card-header">@T("Plugins.Widgets.OkitoCookieConsent.Settings")</div>
+                <div class="card-body">
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-override-store-checkbox asp-for="Enabled_OverrideForStore" asp-input="Enabled" asp-store-scope="@Model.ActiveStoreScopeConfiguration" />
+                            <nop-label asp-for="Enabled" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="Enabled" />
+                            <span asp-validation-for="Enabled"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-override-store-checkbox asp-for="WebsiteKey_OverrideForStore" asp-input="WebsiteKey" asp-store-scope="@Model.ActiveStoreScopeConfiguration" />
+                            <nop-label asp-for="WebsiteKey" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="WebsiteKey" />
+                            <span asp-validation-for="WebsiteKey"></span>
+                            <div class="mt-2">
+                                <button type="button" id="okito-test" class="btn btn-default">@T("Plugins.Widgets.OkitoCookieConsent.Test")</button>
+                                <a class="ml-2" href="@(OkitoDefaults.DASHBOARD_URL)/setup" target="_blank" rel="noopener noreferrer">@T("Plugins.Widgets.OkitoCookieConsent.Fields.WebsiteKey.GetKey")</a>
+                            </div>
+                            <div id="okito-test-result" class="mt-2" role="status"></div>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-override-store-checkbox asp-for="EarlyBlocker_OverrideForStore" asp-input="EarlyBlocker" asp-store-scope="@Model.ActiveStoreScopeConfiguration" />
+                            <nop-label asp-for="EarlyBlocker" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="EarlyBlocker" />
+                            <span asp-validation-for="EarlyBlocker"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-override-store-checkbox asp-for="CookieTableTopicId_OverrideForStore" asp-input="CookieTableTopicId" asp-store-scope="@Model.ActiveStoreScopeConfiguration" />
+                            <nop-label asp-for="CookieTableTopicId" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-select asp-for="CookieTableTopicId" asp-items="Model.AvailableTopics" />
+                            <span asp-validation-for="CookieTableTopicId"></span>
+                            <div class="form-text-row mt-2">
+                                @T("Plugins.Widgets.OkitoCookieConsent.Fields.CookieTableTopicId.Manual")
+                                <code>@OkitoDefaults.COOKIE_TABLE_HTML</code>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-9 offset-md-3">
+                            <button type="submit" name="save" class="btn btn-primary">@T("Admin.Common.Save")</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+    <div class="col-xl-4">
+        <div class="card card-default">
+            <div class="card-header">@T("Plugins.Widgets.OkitoCookieConsent.Setup")</div>
+            <div class="card-body">
+                @Html.Raw(T("Plugins.Widgets.OkitoCookieConsent.Setup.Steps").Text)
+                <a class="btn btn-default" href="@(OkitoDefaults.DASHBOARD_URL)/dashboard" target="_blank" rel="noopener noreferrer">@T("Plugins.Widgets.OkitoCookieConsent.Links.Dashboard")</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(function () {
+        var connectUrl = '@Url.Action("Connect", "OkitoCookieConsent")';
+
+        // Connect in a popup; without one (blocked), in this window.
+        $(document).on('click', '[data-okito-connect]', function () {
+            var popup = window.open(connectUrl, 'okito-connect', 'width=560,height=760');
+            if (!popup) window.location.href = connectUrl;
+        });
+        window.addEventListener('message', function (event) {
+            if (event.origin === window.location.origin && event.data && event.data.okito === 'connected' && event.data.success)
+                window.location.reload();
+        });
+    });
+</script>
+
+<script>
+    $(function () {
+        $('#okito-test').on('click', function () {
+            var button = $(this).prop('disabled', true);
+            // text(), not html(): the message is never treated as markup
+            var show = function (success, message) {
+                $('#okito-test-result').removeClass('text-success text-danger').addClass(success ? 'text-success' : 'text-danger').text(message);
+            };
+            var postData = { websiteKey: $('#@Html.IdFor(model => model.WebsiteKey)').val() };
+            addAntiForgeryToken(postData);
+            $.ajax({ type: 'POST', url: '@Url.Action("TestConnection", "OkitoCookieConsent")', data: postData })
+                .done(function (data) {
+                    if (data && data.message) show(data.success, data.message);
+                    else show(false, $('#okito-test').data('failed'));
+                })
+                .fail(function () { show(false, $('#okito-test').data('failed')); })
+                .always(function () { button.prop('disabled', false); });
+        }).data('failed', @Json.Serialize(T("Plugins.Widgets.OkitoCookieConsent.Test.Failed").Text));
+    });
+</script>

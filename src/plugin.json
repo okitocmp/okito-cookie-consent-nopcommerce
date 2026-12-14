@@ -1,0 +1,11 @@
+{
+  "Group": "Widgets",
+  "FriendlyName": "Okito Cookie Consent",
+  "SystemName": "Widgets.OkitoCookieConsent",
+  "Version": "1.0.0",
+  "SupportedVersions": [ "{NOP_VERSION}" ],
+  "Author": "Okito",
+  "DisplayOrder": -100,
+  "FileName": "Nop.Plugin.Widgets.OkitoCookieConsent.dll",
+  "Description": "Cookie consent banner for GDPR, KVKK, CCPA and LGPD with Google Consent Mode v2 and IAB TCF. Requires an Okito account (free plan available)."
+}

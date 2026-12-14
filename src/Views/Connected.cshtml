@@ -1,0 +1,32 @@
+@model Nop.Plugin.Widgets.OkitoCookieConsent.Models.ConnectedModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Okito</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 48px 24px; text-align: center; color: #1f2937; }
+        .ok { color: #047857; } .error { color: #b91c1c; }
+    </style>
+</head>
+<body>
+    <p class="@(Model.Success ? "ok" : "error")" role="status">@Model.Message</p>
+    <p><a href="@Url.Action("Configure", "OkitoCookieConsent")">@T("Plugins.Widgets.OkitoCookieConsent.Connect.Back")</a></p>
+    <script asp-location="None">
+        (function () {
+            // Same origin only: the settings page reloads and shows the connection.
+            if (window.opener && !window.opener.closed) {
+                window.opener.postMessage({ okito: 'connected', success: @(Model.Success ? "true" : "false") }, window.location.origin);
+                @if (Model.Success)
+                {
+                    <text>window.setTimeout(function () { window.close(); }, 800);</text>
+                }
+            }
+        })();
+    </script>
+</body>
+</html>

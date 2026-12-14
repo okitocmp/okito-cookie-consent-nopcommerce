@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    One source for every supported nopCommerce version. build.ps1 builds it once per version:
+      NopSource   the "src" folder of that version's nopCommerce source
+      NopVersion  4.90 or 5.00
+  -->
+  <PropertyGroup>
+    <TargetFramework Condition="'$(NopVersion)' == '4.90'">net9.0</TargetFramework>
+    <TargetFramework Condition="'$(NopVersion)' != '4.90'">net10.0</TargetFramework>
+    <Version>1.0.0</Version>
+    <Copyright>Copyright © Okito</Copyright>
+    <Company>Okito</Company>
+    <Authors>Okito</Authors>
+    <PackageProjectUrl>https://okito.com</PackageProjectUrl>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);NU1901;NU1902;NU1903;NU1904</NoWarn>
+    <OutputPath>..\artifacts\bin\$(NopVersion)\Widgets.OkitoCookieConsent\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <PreserveCompilationReferences>false</PreserveCompilationReferences>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="logo.png;Views\*.cshtml" CopyToOutputDirectory="PreserveNewest" />
+    <None Remove="logo.png;plugin.json;Views\*.cshtml" />
+  </ItemGroup>
+
+  <!-- Private=false: nopCommerce has these libraries already, the plugin ships only its own. -->
+  <ItemGroup>
+    <ProjectReference Include="$(NopSource)\Libraries\Nop.Core\Nop.Core.csproj" Private="false" />
+    <ProjectReference Include="$(NopSource)\Libraries\Nop.Data\Nop.Data.csproj" Private="false" />
+    <ProjectReference Include="$(NopSource)\Libraries\Nop.Services\Nop.Services.csproj" Private="false" />
+    <ProjectReference Include="$(NopSource)\Presentation\Nop.Web.Framework\Nop.Web.Framework.csproj" Private="false" />
+    <ProjectReference Include="$(NopSource)\Presentation\Nop.Web\Nop.Web.csproj" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CheckNopSource" BeforeTargets="Restore;CollectPackageReferences;BeforeBuild">
+    <Error Condition="!Exists('$(NopSource)\Presentation\Nop.Web\Nop.Web.csproj')" Text="Set NopSource to the src folder of the nopCommerce $(NopVersion) source, or run build.ps1." />
+  </Target>
+
+  <!-- nopCommerce checks the supported version in plugin.json, so each build gets its own. -->
+  <Target Name="WritePluginJson" AfterTargets="Build">
+    <WriteLinesToFile File="$(OutputPath)plugin.json" Overwrite="true"
+      Lines="$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\plugin.json').Replace('{NOP_VERSION}', '$(NopVersion)'))" />
+  </Target>
+
+</Project>

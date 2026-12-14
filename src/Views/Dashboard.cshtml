@@ -1,0 +1,85 @@
+@model Nop.Plugin.Widgets.OkitoCookieConsent.Models.DashboardModel
+@{
+    Layout = "_AdminLayout";
+    ViewBag.PageTitle = T("Plugins.Widgets.OkitoCookieConsent.Menu").Text;
+    NopHtml.SetActiveMenuItemSystemName(Nop.Plugin.Widgets.OkitoCookieConsent.OkitoDefaults.MENU_SYSTEM_NAME);
+    var settingsUrl = Url.Action("Configure", "OkitoCookieConsent");
+}
+
+@* The Okito dashboard of the connected website. This server asks Okito for a
+   short-lived address that only this admin may frame; the connection key never
+   reaches the browser. When the dashboard's session ends it says so and a new
+   one is opened. *@
+<div class="content okito-dashboard">
+    <div class="container-fluid">
+        <div id="okito-dashboard-status" class="card card-default mt-3" @(Model.IsConnected ? "" : "data-okito-state=notConnected")>
+            <div class="card-body">
+                <p role="status" data-okito-message>
+                    @(Model.IsConnected ? T("Plugins.Widgets.OkitoCookieConsent.Dashboard.Loading") : T("Plugins.Widgets.OkitoCookieConsent.Dashboard.NotConnected"))
+                </p>
+                <a class="btn btn-primary" href="@settingsUrl" data-okito-settings @(Model.IsConnected ? "hidden" : "")>@T("Plugins.Widgets.OkitoCookieConsent.Dashboard.OpenSettings")</a>
+                <button type="button" class="btn btn-primary" data-okito-retry hidden>@T("Plugins.Widgets.OkitoCookieConsent.Dashboard.Retry")</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .okito-dashboard-frame { display: block; width: 100%; border: 0; height: calc(100vh - 57px); }
+    .content-wrapper.okito-framed .okito-dashboard .container-fluid { padding: 0; }
+</style>
+
+@if (Model.IsConnected)
+{
+    <script asp-location="Footer">
+        $(function () {
+            var launchUrl = '@Url.Action("Launch", "OkitoCookieConsent")';
+            var texts = {
+                revoked: @Json.Serialize(T("Plugins.Widgets.OkitoCookieConsent.Dashboard.Revoked").Text),
+                unreachable: @Json.Serialize(T("Plugins.Widgets.OkitoCookieConsent.Dashboard.Unreachable").Text),
+                notConnected: @Json.Serialize(T("Plugins.Widgets.OkitoCookieConsent.Dashboard.NotConnected").Text),
+                loading: @Json.Serialize(T("Plugins.Widgets.OkitoCookieConsent.Dashboard.Loading").Text)
+            };
+            // a dashboard session lasts hours; a new one more often than this means something is wrong
+            var minRelaunchMs = 10000;
+            var lastLaunch = 0;
+            var frame = null;
+            var status = $('#okito-dashboard-status');
+
+            var show = function (state) {
+                if (frame) { frame.remove(); frame = null; }
+                status.closest('.content-wrapper').removeClass('okito-framed');
+                status.attr('data-okito-state', state).show();
+                status.find('[data-okito-message]').text(texts[state] || texts.unreachable);
+                status.find('[data-okito-settings]').prop('hidden', state !== 'revoked' && state !== 'notConnected');
+                status.find('[data-okito-retry]').prop('hidden', state !== 'unreachable');
+            };
+
+            var launch = function () {
+                if (Date.now() - lastLaunch < minRelaunchMs) return show('unreachable');
+                lastLaunch = Date.now();
+                show('loading');
+                var postData = { origin: window.location.origin };
+                addAntiForgeryToken(postData);
+                $.post(launchUrl, postData)
+                    .done(function (data) {
+                        if (!data || data.status !== 'ok') return show(data && data.status || 'unreachable');
+                        frame = $('<iframe class="okito-dashboard-frame" title="Okito" referrerpolicy="no-referrer" allow="clipboard-write"></iframe>')
+                            .attr('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads')
+                            .attr('src', data.url);
+                        status.hide().attr('data-okito-state', 'ready');
+                        status.closest('.content-wrapper').addClass('okito-framed');
+                        status.after(frame);
+                    })
+                    .fail(function () { show('unreachable'); });
+            };
+
+            window.addEventListener('message', function (event) {
+                if (!frame || event.origin !== new URL(frame.attr('src')).origin) return;
+                if (event.data && event.data.type === 'okito:session-expired') launch();
+            });
+            status.find('[data-okito-retry]').on('click', function () { lastLaunch = 0; launch(); });
+            launch();
+        });
+    </script>
+}

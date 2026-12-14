@@ -1,0 +1,11 @@
+<Project>
+  <!--
+    Here and not in the project file: MSBuild needs the intermediate folder
+    before it reads that. The nopCommerce versions need different frameworks,
+    so their intermediate files must not mix.
+  -->
+  <PropertyGroup>
+    <NopVersion Condition="'$(NopVersion)' == ''">5.00</NopVersion>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)..\artifacts\obj\$(NopVersion)\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+</Project>
